@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'anonymousx536@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'anonymousx536@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'fileName', 'mediaType', 'mimeType', 'sizeBytes', 'status', 'uploadedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'fileName', 'mediaType', 'mimeType', 'sizeBytes', 'status', 'uploadedAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255 &&
+        data.mediaType in ['image', 'video'] &&
+        data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 64 &&
+        data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 524288000 &&
+        data.status in ['private', 'shared', 'deleted'] &&
+        data.uploadedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharingLink(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'tokenRef', 'mediaIds', 'status', 'passwordProtected', 'autoDeleteMedia', 'maxOpens', 'totalOpens', 'expiresAtIso', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'tokenRef', 'mediaIds', 'status', 'passwordProtected', 'autoDeleteMedia', 'maxOpens', 'totalOpens', 'expiresAtIso', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.tokenRef is string && data.tokenRef.size() >= 4 && data.tokenRef.size() <= 32 &&
+        data.mediaIds is list && data.mediaIds.size() >= 1 && data.mediaIds.size() <= 100 &&
+        data.mediaIds[0] is string && data.mediaIds[0].size() >= 1 && data.mediaIds[0].size() <= 128 &&
+        data.status in ['NOT_OPENED', 'ACTIVE', 'EXPIRED', 'REVOKED'] &&
+        data.passwordProtected is bool &&
+        data.autoDeleteMedia is bool &&
+        data.maxOpens is number && data.maxOpens >= 0 && data.maxOpens <= 100000 &&
+        data.totalOpens is number && data.totalOpens >= 0 && data.totalOpens <= 1000000 &&
+        data.expiresAtIso is string && data.expiresAtIso.size() >= 10 && data.expiresAtIso.size() <= 48 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccessLog(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'linkId', 'mediaId', 'eventType', 'approxVideoProgress', 'approxDurationSec', 'sessionTag', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'linkId', 'mediaId', 'eventType', 'approxVideoProgress', 'approxDurationSec', 'sessionTag', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.linkId) &&
+        data.mediaId is string && data.mediaId.size() <= 128 &&
+        data.eventType in ['NOT_OPENED', 'LINK_OPENED', 'MEDIA_VIEWED', 'VIDEO_PLAY_STARTED', 'VIDEO_PROGRESS', 'VIEW_DURATION', 'EXPIRED', 'REVOKED', 'AUTH_FAILED', 'AUTO_DELETED'] &&
+        data.approxVideoProgress is number && data.approxVideoProgress >= 0 && data.approxVideoProgress <= 100 &&
+        data.approxDurationSec is number && data.approxDurationSec >= 0 && data.approxDurationSec <= 86400 &&
+        data.sessionTag is string && data.sessionTag.size() >= 1 && data.sessionTag.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSimulation(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'label', 'enabled', 'visitCount', 'lastVisitedAtIso', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'label', 'enabled', 'visitCount', 'lastVisitedAtIso', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.label is string && data.label.size() <= 80 &&
+        data.enabled is bool &&
+        data.visitCount is number && data.visitCount >= 0 && data.visitCount <= 10000000 &&
+        data.lastVisitedAtIso is string && data.lastVisitedAtIso.size() <= 48 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin() && adminId == request.auth.uid;
+      allow list: if isAdmin() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(adminId) &&
+        isBootstrappedAdmin() &&
+        adminId == request.auth.uid &&
+        isValidAdmin(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId) &&
+        isAdmin() &&
+        adminId == request.auth.uid &&
+        isValidAdmin(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(mediaId) &&
+        isAdmin() &&
+        isValidMedia(incoming()) &&
+        incoming().id == mediaId &&
+        incoming().uploadedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(mediaId) &&
+        isAdmin() &&
+        existing().ownerId == request.auth.uid &&
+        isValidMedia(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().uploadedAt == existing().uploadedAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().status != 'deleted' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(mediaId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+    }
+
+    match /sharing_links/{linkId} {
+      allow get: if isValidId(linkId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(linkId) &&
+        isAdmin() &&
+        isValidSharingLink(incoming()) &&
+        incoming().id == linkId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(linkId) &&
+        isAdmin() &&
+        existing().ownerId == request.auth.uid &&
+        isValidSharingLink(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().status in ['NOT_OPENED', 'ACTIVE'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'passwordProtected', 'totalOpens', 'expiresAtIso', 'maxOpens', 'autoDeleteMedia', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(linkId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+    }
+
+    match /access_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(logId) &&
+        isAdmin() &&
+        isValidAccessLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/sharing_links/$(incoming().linkId)) &&
+        get(/databases/$(database)/documents/sharing_links/$(incoming().linkId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+    }
+
+    match /simulations/{simId} {
+      allow get: if isValidId(simId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(simId) &&
+        isAdmin() &&
+        isValidSimulation(incoming()) &&
+        incoming().id == simId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(simId) &&
+        isAdmin() &&
+        existing().ownerId == request.auth.uid &&
+        isValidSimulation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['label', 'enabled', 'visitCount', 'lastVisitedAtIso', 'updatedAt']) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(simId) && isAdmin() && (resource == null || existing().ownerId == request.auth.uid);
+    }
+  }
+}

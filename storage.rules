@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Deny all public reads and writes by default; all media must remain private.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Private vault media path if Firebase Storage is enabled on Blaze plan.
+    match /private_vault/{adminUid}/{mediaId} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == adminUid
+        && resource.size < 250 * 1024 * 1024;
+    }
+  }
+}

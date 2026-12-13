@@ -1,0 +1,8 @@
+{
+  "name": "ANONYMOUS X | TEMP MEDIA",
+  "description": "Private temporary media sharing system with zero-trust access links, optional password protection, real-time access tracking, and automatic expiration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

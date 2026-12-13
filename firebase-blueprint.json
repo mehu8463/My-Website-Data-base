@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized system administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display label for the administrator.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed administrator role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Media": {
+      "title": "Media",
+      "description": "Private temporary image or video asset metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique media identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID owning this media asset.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original sanitized file name.",
+          "maxLength": 255
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "Category of the uploaded file."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Validated MIME type.",
+          "maxLength": 64
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["private", "shared", "deleted"],
+          "description": "Current sharing/lifecycle state."
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "fileName", "mediaType", "mimeType", "sizeBytes", "status", "uploadedAt", "updatedAt"]
+    },
+    "SharingLink": {
+      "title": "SharingLink",
+      "description": "Temporary sharing link metadata and policy controls.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique sharing link identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID that issued this sharing link.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tokenRef": {
+          "type": "string",
+          "description": "Public reference prefix for display without exposing secret token.",
+          "maxLength": 32
+        },
+        "mediaIds": {
+          "type": "array",
+          "description": "List of associated media IDs (1-100)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NOT_OPENED", "ACTIVE", "EXPIRED", "REVOKED"],
+          "description": "Current lifecycle status of the link."
+        },
+        "passwordProtected": {
+          "type": "boolean",
+          "description": "Whether recipient password verification is active."
+        },
+        "autoDeleteMedia": {
+          "type": "boolean",
+          "description": "Whether associated media is scheduled for permanent deletion upon expiration."
+        },
+        "maxOpens": {
+          "type": "number",
+          "description": "Maximum allowed opens (0 for unlimited)."
+        },
+        "totalOpens": {
+          "type": "number",
+          "description": "Measured total opens recorded."
+        },
+        "expiresAtIso": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Configured expiration ISO timestamp.",
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "tokenRef", "mediaIds", "status", "passwordProtected", "autoDeleteMedia", "maxOpens", "totalOpens", "expiresAtIso", "createdAt", "updatedAt"]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Anonymous privacy-safe recipient access and playback telemetry event.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique log identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID owning the associated link.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "linkId": {
+          "type": "string",
+          "description": "Associated sharing link ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mediaId": {
+          "type": "string",
+          "description": "Media ID if event is media-specific, or empty string.",
+          "maxLength": 128
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["NOT_OPENED", "LINK_OPENED", "MEDIA_VIEWED", "VIDEO_PLAY_STARTED", "VIDEO_PROGRESS", "VIEW_DURATION", "EXPIRED", "REVOKED", "AUTH_FAILED", "AUTO_DELETED"],
+          "description": "Tracked access lifecycle event."
+        },
+        "approxVideoProgress": {
+          "type": "number",
+          "description": "Approximate video playback percentage (0-100)."
+        },
+        "approxDurationSec": {
+          "type": "number",
+          "description": "Approximate viewing duration in seconds."
+        },
+        "sessionTag": {
+          "type": "string",
+          "description": "Ephemeral anonymous session tag.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "linkId", "mediaId", "eventType", "approxVideoProgress", "approxDurationSec", "sessionTag", "createdAt"]
+    },
+    "Simulation": {
+      "title": "Simulation",
+      "description": "Shareable YOUR DEVICE HACKED cybersecurity simulation link metadata and visit counts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique simulation identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID owning this simulation link.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional administrator label for the simulation link.",
+          "maxLength": 80
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the public simulation link is currently active."
+        },
+        "visitCount": {
+          "type": "number",
+          "description": "Total anonymous visits recorded for this simulation link."
+        },
+        "lastVisitedAtIso": {
+          "type": "string",
+          "description": "ISO timestamp of most recent visit, or empty string.",
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "label", "enabled", "visitCount", "lastVisitedAtIso", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized administrator registry."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/Media" },
+      "description": "Private temporary media metadata owned by the administrator."
+    },
+    "/sharing_links/{linkId}": {
+      "schema": { "$ref": "#/entities/SharingLink" },
+      "description": "Temporary sharing link records and access policies."
+    },
+    "/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Privacy-safe recipient access telemetry synced for administrator review."
+    },
+    "/simulations/{simId}": {
+      "schema": { "$ref": "#/entities/Simulation" },
+      "description": "YOUR DEVICE HACKED cybersecurity simulation link records and visit counts."
+    }
+  }
+}
